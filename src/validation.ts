@@ -93,6 +93,37 @@ export class ParameterValidator {
     return `[${cleaned}]`;
   }
 
+  /**
+   * Quotes a VALUE as a T-SQL string literal, for comparing against a column
+   * such as INFORMATION_SCHEMA.COLUMNS.TABLE_NAME.
+   *
+   * escapeIdentifier is for NAMES: it returns `[dbo]`. In a comparison a
+   * bracketed name is read as a column, so `TABLE_SCHEMA = [dbo]` fails with
+   * "Invalid column name 'dbo'". That is how describe_table, and list_tables
+   * with a schema, were broken. Use this where the text is compared; use
+   * escapeIdentifier where it is the name of an object.
+   */
+  static escapeStringLiteral(value: string): string {
+    if (!value || typeof value !== 'string') {
+      throw new Error('Value must be a non-empty string');
+    }
+
+    // Same tolerance as escapeIdentifier: `[items]` means `items`.
+    const cleaned = value.replace(/[\[\]]/g, '');
+
+    if (cleaned.length === 0) {
+      throw new Error('Value cannot be empty after cleaning');
+    }
+
+    if (cleaned.length > 128) {
+      throw new Error('Value cannot exceed 128 characters');
+    }
+
+    // N-prefixed: the INFORMATION_SCHEMA name columns are nvarchar. A single
+    // quote is escaped by doubling it, so the value cannot end the literal.
+    return `N'${cleaned.replace(/'/g, "''")}'`;
+  }
+
   // Validate query parameters for execute_query tool
   static validateQueryParameters(params: { query?: string; limit?: number }): {
     query: string;

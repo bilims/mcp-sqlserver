@@ -39,8 +39,8 @@ export class ListTablesTool extends BaseTool {
     `;
 
     if (schema) {
-      const escapedSchema = ParameterValidator.escapeIdentifier(schema);
-      query += ` AND TABLE_SCHEMA = ${escapedSchema}`;
+      const schemaLiteral = ParameterValidator.escapeStringLiteral(schema);
+      query += ` AND TABLE_SCHEMA = ${schemaLiteral}`;
     }
 
     query += ' ORDER BY TABLE_SCHEMA, TABLE_NAME';
