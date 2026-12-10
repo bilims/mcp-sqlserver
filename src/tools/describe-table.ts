@@ -33,8 +33,10 @@ export class DescribeTableTool extends BaseTool {
     const validatedParams = ParameterValidator.validateTableDescriptionParameters(params);
     const { table_name, schema } = validatedParams;
 
-    const escapedTableName = ParameterValidator.escapeIdentifier(table_name);
-    const escapedSchema = ParameterValidator.escapeIdentifier(schema);
+    // Values compared against INFORMATION_SCHEMA columns, so string literals,
+    // not bracketed identifiers.
+    const tableNameLiteral = ParameterValidator.escapeStringLiteral(table_name);
+    const schemaLiteral = ParameterValidator.escapeStringLiteral(schema);
 
     const query = `
       SELECT 
@@ -53,8 +55,8 @@ export class DescribeTableTool extends BaseTool {
         NUMERIC_SCALE as numeric_scale,
         DATETIME_PRECISION as datetime_precision
       FROM INFORMATION_SCHEMA.COLUMNS
-      WHERE TABLE_NAME = ${escapedTableName}
-        AND TABLE_SCHEMA = ${escapedSchema}
+      WHERE TABLE_NAME = ${tableNameLiteral}
+        AND TABLE_SCHEMA = ${schemaLiteral}
       ORDER BY ORDINAL_POSITION
     `;
 
